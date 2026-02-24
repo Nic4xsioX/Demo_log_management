@@ -1,0 +1,8 @@
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+asyncpg>=0.29.0
+python-jose[cryptography]>=3.3.0
+# ใช้ bcrypt โดยตรง (ไม่ใช้ passlib). เวอร์ชัน 4.2+ ไม่เข้ากับ passlib ถ้ามีใน env อื่น
+bcrypt>=4.0.0,<4.2.0
+python-multipart>=0.0.6
+httpx>=0.26.0

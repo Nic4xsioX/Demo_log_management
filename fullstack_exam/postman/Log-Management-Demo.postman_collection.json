@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "Log Management Demo",
+    "description": "Collection สำหรับ Ingest API และ Backend API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "INGEST_URL", "value": "http://localhost:8080" },
+    { "key": "API_URL", "value": "http://localhost:8000" },
+    { "key": "TOKEN", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Ingest",
+      "item": [
+        {
+          "name": "POST Ingest (single)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenant\": \"demoA\",\n  \"source\": \"api\",\n  \"event_type\": \"app_login_failed\",\n  \"user\": \"alice\",\n  \"ip\": \"203.0.113.7\",\n  \"@timestamp\": \"2025-08-20T07:20:00Z\"\n}"
+            },
+            "url": "{{INGEST_URL}}/ingest"
+          }
+        },
+        {
+          "name": "POST Ingest (batch)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\"tenant\":\"demoA\",\"source\":\"api\",\"event_type\":\"test\",\"ip\":\"10.0.0.1\",\"@timestamp\":\"2025-08-20T12:00:00Z\"},\n  {\"tenant\":\"demoB\",\"source\":\"api\",\"event_type\":\"test\",\"ip\":\"10.0.0.2\",\"@timestamp\":\"2025-08-20T12:01:00Z\"}\n]"
+            },
+            "url": "{{INGEST_URL}}/ingest"
+          }
+        },
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{INGEST_URL}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.access_token) pm.collectionVariables.set('TOKEN', j.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"admin\",\"password\":\"admin123\"}"
+            },
+            "url": "{{API_URL}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (viewer1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var j = pm.response.json();",
+                  "if (j.access_token) pm.collectionVariables.set('TOKEN', j.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\":\"viewer1\",\"password\":\"viewer1123\"}"
+            },
+            "url": "{{API_URL}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search / Logs",
+      "item": [
+        {
+          "name": "GET Logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }],
+            "url": "{{API_URL}}/api/logs?limit=20&offset=0"
+          }
+        },
+        {
+          "name": "GET Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }],
+            "url": "{{API_URL}}/api/dashboard/stats"
+          }
+        },
+        {
+          "name": "GET Alerts (firing)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }],
+            "url": "{{API_URL}}/api/alerts/firing"
+          }
+        }
+      ]
+    }
+  ]
+}

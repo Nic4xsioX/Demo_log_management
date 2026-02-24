@@ -1,0 +1,22 @@
+# Log Management Demo - SaaS mode (HTTPS)
+# รัน: docker compose -f docker-compose.yml -f docker-compose.saas.yml up -d
+#
+# ก่อนรัน: สร้าง cert ใน ./certs/
+#   ./scripts/gen-cert.sh YOUR_VM_IP
+
+services:
+  frontend:
+    ports: []   # ไม่ expose ตรงๆ ให้ nginx-proxy เป็นทางเข้าเดียว
+
+  nginx-proxy:
+    image: nginx:alpine
+    container_name: logmgmt-proxy
+    ports:
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro
+      - ./nginx-saas.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped

@@ -1,0 +1,57 @@
+# Log Management Demo - Docker Compose (Appliance mode)
+# รัน: docker-compose up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: logmgmt-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-logadmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-logadmin123}
+      POSTGRES_DB: ${POSTGRES_DB:-logdb}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-logadmin}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  ingest:
+    build: ./ingest
+    container_name: logmgmt-ingest
+    ports:
+      - "514:514/udp"
+      - "8080:8080"
+    environment:
+      # ใช้ชื่อ DB เดียวกับที่ postgres สร้าง (POSTGRES_DB=logdb)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logadmin}:${POSTGRES_PASSWORD:-logadmin123}@postgres:5432/${POSTGRES_DB:-logdb}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    container_name: logmgmt-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # ใช้ชื่อ DB เดียวกับที่ postgres สร้าง (POSTGRES_DB=logdb)
+      DATABASE_URL: postgresql://${POSTGRES_USER:-logadmin}:${POSTGRES_PASSWORD:-logadmin123}@postgres:5432/${POSTGRES_DB:-logdb}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: logmgmt-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
